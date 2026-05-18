@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SockStudio — Personalizador de Medias</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a24;
+      --border: rgba(255,255,255,0.07);
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --accent3: #43e97b;
+      --text: #f0f0f8;
+      --text-muted: #6b6b80;
+      --radius: 14px;
+      --sidebar: 300px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .header-actions { display: flex; gap: 10px; }
+
+    .btn {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover { background: #7c75ff; transform: translateY(-1px); }
+
+    .btn-download {
+      background: linear-gradient(135deg, var(--accent3), #38d9a9);
+      color: #0a0a0f;
+      font-weight: 700;
+    }
+
+    .btn-download:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(67,233,123,0.3); }
+
+    /* MAIN LAYOUT */
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: var(--sidebar);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      overflow-x: hidden;
+      flex-shrink: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .sidebar-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    /* COLOR PICKERS */
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .color-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-preview {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.1);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .color-preview:hover { transform: scale(1.1); }
+
+    input[type="color"] {
+      opacity: 0;
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .hex-val {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: monospace;
+      width: 52px;
+    }
+
+    /* TEMPLATES */
+    .templates-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .template-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+    }
+
+    .template-card:hover { border-color: var(--accent); }
+    .template-card.active { border-color: var(--accent); background: rgba(108,99,255,0.1); }
+
+    .template-preview {
+      width: 36px;
+      height: 50px;
+      border-radius: 14px 14px 18px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .template-name {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* FILE UPLOAD */
+    .upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .upload-area:hover { border-color: var(--accent); background: rgba(108,99,255,0.05); }
+
+    .upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon { font-size: 24px; margin-bottom: 6px; }
+
+    .upload-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* TEXT INPUT */
+    .text-input-wrap {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]::placeholder { color: var(--text-muted); }
+
+    .font-options {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .font-chip {
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      font-size: 11px;
+      cursor: pointer;
+      background: var(--surface2);
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .font-chip.active, .font-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(108,99,255,0.15);
+    }
+
+    .text-color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .text-color-row label { font-size: 13px; color: var(--text-muted); }
+
+    .color-swatches {
+      display: flex;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.15s;
+    }
+
+    .swatch:hover, .swatch.active { transform: scale(1.2); border-color: white; }
+
+    .full-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .full-btn:hover { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.05); }
+
+    .full-btn.accent { background: var(--accent); border-color: var(--accent); color: white; }
+    .full-btn.accent:hover { background: #7c75ff; }
+
+    .full-btn.danger { border-color: rgba(255,100,100,0.3); color: #ff6b6b; }
+    .full-btn.danger:hover { background: rgba(255,100,100,0.1); }
+
+    /* CANVAS AREA */
+    .canvas-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-area::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px var(--border);
+    }
+
+    #canvas {
+      display: block;
+      border-radius: 20px;
+    }
+
+    .canvas-hint {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 16px;
+    }
+
+    .hint-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hint-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    /* RIGHT PANEL */
+    .right-panel {
+      width: 220px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .right-panel .sidebar-section { flex: none; }
+
+    .layer-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .layer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface2);
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .layer-item:hover { color: var(--text); }
+
+    .layer-icon { font-size: 14px; }
+
+    .layer-actions { display: flex; gap: 4px; }
+
+    .layer-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.15s;
+    }
+
+    .layer-btn:hover { color: var(--accent2); }
+
+    /* PATTERN SECTION */
+    .patterns-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .pattern-card {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pattern-card:hover { border-color: var(--accent); }
+    .pattern-card.active { border-color: var(--accent); }
+
+    .pattern-label {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(0,0,0,0.6);
+      font-size: 9px;
+      text-align: center;
+      padding: 3px;
+      color: var(--text-muted);
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 13px;
+      color: var(--text);
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      .right-panel { display: none; }
+      :root { --sidebar: 260px; }
+    }
+
+    @media (max-width: 640px) {
+      .main { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        max-height: 45vh;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .canvas-area { min-height: 300px; }
+      #canvas { width: 280px !important; height: 320px !important; }
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sidebar-section { animation: fadeIn 0.3s ease both; }
+    .sidebar-section:nth-child(1) { animation-delay: 0.05s; }
+    .sidebar-section:nth-child(2) { animation-delay: 0.1s; }
+    .sidebar-section:nth-child(3) { animation-delay: 0.15s; }
+    .sidebar-section:nth-child(4) { animation-delay: 0.2s; }
+    .sidebar-section:nth-child(5) { animation-delay: 0.25s; }
+
+    /* STRIPE PATTERN for templates */
+    .tpl-stripe { background: repeating-linear-gradient(45deg, var(--c1) 0, var(--c1) 4px, var(--c2) 4px, var(--c2) 8px); }
+    .tpl-solid { background: var(--c1); }
+
+    .range-slider {
+      width: 100%;
+      -webkit-appearance: none;
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      outline: none;
+      margin-top: 6px;
+    }
+
+    .range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-size: 10px;
+      background: rgba(108,99,255,0.2);
+      color: var(--accent);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧦 <span>Sock</span>Studio</div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="clearCanvas()">Limpiar</button>
+    <button class="btn btn-download" onclick="downloadDesign()">↓ Exportar PNG</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- SIDEBAR IZQUIERDA -->
+  <div class="sidebar">
+
+    <!-- COLORES -->
+    <div class="sidebar-section">
+      <div class="section-title">Colores</div>
+
+      <div class="color-row">
+        <span class="color-label">Cuerpo</span>
+        <div class="color-input-wrap">
+          <span class="hex-val" id="bodyHex">#1a1a2e</span>
+          <div class="color-preview" id="bodyPreview" style="background:#1a1a2e" onclick="openColor('bodyColor', 'bodyPreview', 'bodyHex', 'body')"></div>
+          <input type="color" id="bodyColor" value="#1a1a2e">
+        </div>
+      </div>
+
+      <div class="color-row">
+        <span class="color-label">Puntera</span>
+        <div class="color-input-wrap">
+          <span class="hex-val" id="toeHex">#6c63ff</span>
+          <div class="color-preview" id="toePreview" style="background:#6c63ff" onclick="openColor('toeColor', 'toePreview', 'toeHex', 'toe')"></div>
+          <input type="color" id="toeColor" value="#6c63ff">
+        </div>
+      </div>
+
+      <div class="color-row">
+        <span class="color-label">Talón</span>
+        <div class="color-input-wrap">
+          <span class="hex-val" id="heelHex">#6c63ff</span>
+          <div class="color-preview" id="heelPreview" style="background:#6c63ff" onclick="openColor('heelColor', 'heelPreview', 'heelHex', 'heel')"></div>
+          <input type="color" id="heelColor" value="#6c63ff">
+        </div>
+      </div>
+
+      <div class="color-row">
+        <span class="color-label">Banda</span>
+        <div class="color-input-wrap">
+          <span class="hex-val" id="bandHex">#ff6584</span>
+          <div class="color-preview" id="bandPreview" style="background:#ff6584" onclick="openColor('bandColor', 'bandPreview', 'bandHex', 'band')"></div>
+          <input type="color" id="bandColor" value="#ff6584">
+        </div>
+      </div>
+    </div>
+
+    <!-- PLANTILLAS -->
+    <div class="sidebar-section">
+      <div class="section-title">Plantillas</div>
+      <div class="templates-grid">
+        <div class="template-card" onclick="applyTemplate('classic')" id="tpl-classic">
+          <div class="template-preview" style="background:linear-gradient(to bottom, #f5f5f5 25%, #111 25%)"></div>
+          <span class="template-name">Classic</span>
+        </div>
+        <div class="template-card" onclick="applyTemplate('sport')" id="tpl-sport">
+          <div class="template-preview" style="background:linear-gradient(to bottom, #ff0000 30%, #fff 30%, #fff 70%, #0000ff 70%)"></div>
+          <span class="template-name">Sport</span>
+        </div>
+        <div class="template-card" onclick="applyTemplate('urban')" id="tpl-urban">
+          <div class="template-preview" style="background:linear-gradient(to bottom, #10b981 25%, #1f2937 25%)"></div>
+          <span class="template-name">Urban</span>
+        </div>
+        <div class="template-card" onclick="applyTemplate('midnight')" id="tpl-midnight">
+          <div class="template-preview" style="background:linear-gradient(135deg,#0f0c29,#302b63,#24243e)"></div>
+          <span class="template-name">Midnight</span>
+        </div>
+        <div class="template-card" onclick="applyTemplate('sunset')" id="tpl-sunset">
+          <div class="template-preview" style="background:linear-gradient(to bottom,#ff6b6b,#feca57)"></div>
+          <span class="template-name">Sunset</span>
+        </div>
+        <div class="template-card" onclick="applyTemplate('forest')" id="tpl-forest">
+          <div class="template-preview" style="background:linear-gradient(to bottom, #2d6a4f 30%, #1b4332 30%)"></div>
+          <span class="template-name">Forest</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGO -->
+    <div class="sidebar-section">
+      <div class="section-title">Logo / Imagen</div>
+      <div class="upload-area">
+        <div class="upload-icon">🖼️</div>
+        <div class="upload-text">Click para subir<br><span style="opacity:.5">PNG, JPG, SVG</span></div>
+        <input type="file" id="logoUpload" accept="image/*">
+      </div>
+    </div>
+
+    <!-- TEXTO -->
+    <div class="sidebar-section">
+      <div class="section-title">Texto</div>
+
+      <div class="font-options">
+        <div class="font-chip active" data-font="Impact" onclick="selectFont(this)">Impact</div>
+        <div class="font-chip" data-font="Arial" onclick="selectFont(this)">Arial</div>
+        <div class="font-chip" data-font="Georgia" onclick="selectFont(this)">Georgia</div>
+        <div class="font-chip" data-font="Courier New" onclick="selectFont(this)">Mono</div>
+      </div>
+
+      <div class="text-color-row">
+        <label>Color</label>
+        <div class="color-swatches">
+          <div class="swatch active" style="background:#ffffff" onclick="selectTextColor('#ffffff', this)"></div>
+          <div class="swatch" style="background:#111111" onclick="selectTextColor('#111111', this)"></div>
+          <div class="swatch" style="background:#6c63ff" onclick="selectTextColor('#6c63ff', this)"></div>
+          <div class="swatch" style="background:#ff6584" onclick="selectTextColor('#ff6584', this)"></div>
+          <div class="swatch" style="background:#43e97b" onclick="selectTextColor('#43e97b', this)"></div>
+          <div class="swatch" style="background:#feca57" onclick="selectTextColor('#feca57', this)"></div>
+        </div>
+      </div>
+
+      <div class="text-input-wrap">
+        <input type="text" id="customText" placeholder="Tu texto aquí...">
+      </div>
+
+      <div class="slider-label">
+        <span>Tamaño</span>
+        <span id="fontSizeVal">32px</span>
+      </div>
+      <input type="range" class="range-slider" id="fontSize" min="12" max="80" value="32">
+
+      <button class="full-btn accent" style="margin-top:12px" onclick="addText()">
+        + Agregar texto
+      </button>
+    </div>
+
+    <!-- ACCIONES -->
+    <div class="sidebar-section">
+      <div class="section-title">Acciones</div>
+      <button class="full-btn" onclick="removeSelected()">🗑️ Eliminar seleccionado</button>
+      <button class="full-btn" onclick="bringForward()">⬆ Traer al frente</button>
+      <button class="full-btn" onclick="sendBackward()">⬇ Enviar atrás</button>
+    </div>
+
+  </div>
+
+  <!-- CANVAS CENTRAL -->
+  <div class="canvas-area">
+    <div class="canvas-wrapper">
+      <canvas id="canvas" width="500" height="600"></canvas>
+    </div>
+    <div class="canvas-hint">
+      <div class="hint-item"><div class="hint-dot"></div> Click para seleccionar</div>
+      <div class="hint-item"><div class="hint-dot" style="background:var(--accent2)"></div> Arrastrá para mover</div>
+      <div class="hint-item"><div class="hint-dot" style="background:var(--accent3)"></div> Esquinas para escalar</div>
+    </div>
+  </div>
+
+  <!-- PANEL DERECHO -->
+  <div class="right-panel">
+    <div class="sidebar-section" style="flex:1; overflow:auto;">
+      <div class="section-title">Capas</div>
+      <ul class="layer-list" id="layerList">
+        <li class="layer-item">
+          <span>🟣 Cuerpo</span>
+          <div class="layer-actions">
+            <button class="layer-btn" title="Ocultar">👁</button>
+          </div>
+        </li>
+        <li class="layer-item">
+          <span>🔵 Banda</span>
+        </li>
+        <li class="layer-item">
+          <span>🔴 Talón</span>
+        </li>
+        <li class="layer-item">
+          <span>🟡 Puntera</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-title">Exportar</div>
+      <button class="full-btn" onclick="downloadDesign()">📥 PNG Alta Res</button>
+      <button class="full-btn" onclick="downloadSVG()">📐 SVG</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+//  FABRIC CANVAS INIT
+// ============================================
+const canvas = new fabric.Canvas('canvas', {
+  backgroundColor: '#ffffff',
+  selection: true,
+  preserveObjectStacking: true
+});
+
+// ============================================
+//  SOCK SHAPE (SVG-based for realism)
+// ============================================
+let sockParts = {};
+
+const SOCK_SVG = `
+<svg viewBox="0 0 500 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="4" dy="8" stdDeviation="12" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <!-- Cuerpo principal -->
+  <path id="sock-body"
+    d="M155 80 L155 340 Q155 400 130 430 Q100 470 90 510 Q85 540 100 560 Q120 580 160 580 L300 580 Q340 580 360 555 Q375 530 360 500 Q340 460 330 430 Q320 400 320 360 L320 160 Q320 80 280 60 Q250 45 220 45 Q185 45 165 60 Z"
+    fill="#1a1a2e" filter="url(#shadow)"/>
+  <!-- Banda superior -->
+  <path id="sock-band"
+    d="M155 80 Q155 45 220 45 Q285 45 320 80 L320 160 L155 160 Z"
+    fill="#ff6584"/>
+  <!-- Talón -->
+  <ellipse id="sock-heel" cx="175" cy="400" rx="55" ry="65" fill="#6c63ff"/>
+  <!-- Puntera -->
+  <ellipse id="sock-toe" cx="220" cy="555" rx="100" ry="35" fill="#6c63ff"/>
+  <!-- Líneas decorativas sutiles -->
+  <line x1="165" y1="200" x2="310" y2="200" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+  <line x1="165" y1="220" x2="310" y2="220" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+  <line x1="165" y1="240" x2="310" y2="240" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+</svg>`;
+
+// Draw sock using SVG paths via Fabric
+function buildSock() {
+  canvas.clear();
+  canvas.backgroundColor = '#f8f8f8';
+
+  const bodyColor = document.getElementById('bodyColor').value;
+  const toeColor  = document.getElementById('toeColor').value;
+  const heelColor = document.getElementById('heelColor').value;
+  const bandColor = document.getElementById('bandColor').value;
+
+  // Main body
+  sockParts.body = new fabric.Path(
+    'M155 80 L155 340 Q155 400 130 430 Q100 470 90 510 Q85 540 100 560 Q120 580 160 580 L300 580 Q340 580 360 555 Q375 530 360 500 Q340 460 330 430 Q320 400 320 360 L320 160 Q320 80 280 60 Q250 45 220 45 Q185 45 165 60 Z',
+    {
+      fill: bodyColor,
+      selectable: false,
+      evented: false,
+      shadow: new fabric.Shadow({ color: 'rgba(0,0,0,0.3)', blur: 20, offsetX: 4, offsetY: 8 })
+    }
+  );
+
+  // Band
+  sockParts.band = new fabric.Path(
+    'M155 80 Q155 45 220 45 Q285 45 320 80 L320 160 L155 160 Z',
+    { fill: bandColor, selectable: false, evented: false }
+  );
+
+  // Heel
+  sockParts.heel = new fabric.Ellipse({
+    left: 120, top: 335, rx: 55, ry: 65,
+    fill: heelColor, selectable: false, evented: false
+  });
+
+  // Toe
+  sockParts.toe = new fabric.Ellipse({
+    left: 120, top: 520, rx: 100, ry: 35,
+    fill: toeColor, selectable: false, evented: false
+  });
+
+  // Subtle stripe lines
+  const stripes = ['M165 200 L310 200', 'M165 220 L310 220', 'M165 240 L310 240',
+                   'M165 260 L310 260', 'M165 280 L310 280', 'M165 300 L310 300'];
+  sockParts.stripes = stripes.map((d, i) => new fabric.Path(d, {
+    stroke: 'rgba(255,255,255,' + (0.06 - i*0.008) + ')',
+    strokeWidth: 1.5,
+    fill: '',
+    selectable: false,
+    evented: false
+  }));
+
+  canvas.add(sockParts.body);
+  canvas.add(sockParts.heel);
+  canvas.add(sockParts.toe);
+  canvas.add(sockParts.band);
+  sockParts.stripes.forEach(s => canvas.add(s));
+
+  canvas.renderAll();
+}
+
+buildSock();
+
+// ============================================
+//  COLOR PICKERS
+// ============================================
+function openColor(inputId, previewId, hexId, part) {
+  const input = document.getElementById(inputId);
+  input.style.display = 'block';
+  input.click();
+  input.addEventListener('input', function handler(e) {
+    const val = e.target.value;
+    document.getElementById(previewId).style.background = val;
+    document.getElementById(hexId).textContent = val;
+    if (sockParts[part]) {
+      sockParts[part].set('fill', val);
+      canvas.renderAll();
+    }
+  });
+  input.addEventListener('blur', () => input.style.display = 'none', { once: true });
+}
+
+// Init color listeners
+['body','toe','heel','band'].forEach(part => {
+  const map = { body:'bodyColor', toe:'toeColor', heel:'heelColor', band:'bandColor' };
+  document.getElementById(map[part]).addEventListener('input', e => {
+    if (sockParts[part]) {
+      sockParts[part].set('fill', e.target.value);
+      canvas.renderAll();
+    }
+  });
+});
+
+// ============================================
+//  TEMPLATES
+// ============================================
+const templates = {
+  classic:  { body:'#f0ede8', toe:'#222222', heel:'#222222', band:'#222222' },
+  sport:    { body:'#e63946', toe:'#f1faee', heel:'#f1faee', band:'#1d3557' },
+  urban:    { body:'#1f2937', toe:'#10b981', heel:'#10b981', band:'#10b981' },
+  midnight: { body:'#0f0c29', toe:'#7c75ff', heel:'#7c75ff', band:'#302b63' },
+  sunset:   { body:'#ff6b6b', toe:'#feca57', heel:'#feca57', band:'#ff9ff3' },
+  forest:   { body:'#1b4332', toe:'#95d5b2', heel:'#95d5b2', band:'#2d6a4f' }
+};
+
+function applyTemplate(name) {
+  const t = templates[name];
+  if (!t) return;
+  ['body','toe','heel','band'].forEach(part => {
+    const map = { body:'bodyColor', toe:'toeColor', heel:'heelColor', band:'bandColor' };
+    const prev = { body:'bodyPreview', toe:'toePreview', heel:'heelPreview', band:'bandPreview' };
+    const hex  = { body:'bodyHex', toe:'toeHex', heel:'heelHex', band:'bandHex' };
+    document.getElementById(map[part]).value = t[part];
+    document.getElementById(prev[part]).style.background = t[part];
+    document.getElementById(hex[part]).textContent = t[part];
+    if (sockParts[part]) sockParts[part].set('fill', t[part]);
+  });
+  canvas.renderAll();
+
+  // Active state on cards
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('active'));
+  const el = document.getElementById('tpl-' + name);
+  if (el) el.classList.add('active');
+
+  showToast('Plantilla "' + name + '" aplicada ✨');
+}
+
+// ============================================
+//  LOGO UPLOAD
+// ============================================
+document.getElementById('logoUpload').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    fabric.Image.fromURL(ev.target.result, function(img) {
+      const scale = Math.min(80 / img.width, 120 / img.height);
+      img.set({
+        left: 190, top: 250,
+        scaleX: scale, scaleY: scale,
+        cornerColor: '#6c63ff',
+        cornerStyle: 'circle',
+        borderColor: '#6c63ff',
+        transparentCorners: false
+      });
+      canvas.add(img);
+      canvas.setActiveObject(img);
+      canvas.renderAll();
+      showToast('Logo agregado ✅');
+      updateLayers();
+    });
+  };
+  reader.readAsDataURL(file);
+});
+
+// ============================================
+//  TEXT
+// ============================================
+let selectedFont = 'Impact';
+let selectedTextColor = '#ffffff';
+
+function selectFont(el) {
+  document.querySelectorAll('.font-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  selectedFont = el.dataset.font;
+}
+
+function selectTextColor(color, el) {
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  selectedTextColor = color;
+}
+
+document.getElementById('fontSize').addEventListener('input', function() {
+  document.getElementById('fontSizeVal').textContent = this.value + 'px';
+  const obj = canvas.getActiveObject();
+  if (obj && obj.type === 'text') {
+    obj.set('fontSize', parseInt(this.value));
+    canvas.renderAll();
+  }
+});
+
+function addText() {
+  const val = document.getElementById('customText').value.trim();
+  if (!val) { showToast('Escribe algo primero'); return; }
+  const fontSize = parseInt(document.getElementById('fontSize').value);
+  const text = new fabric.Text(val, {
+    left: 180, top: 280,
+    fontSize,
+    fill: selectedTextColor,
+    fontFamily: selectedFont,
+    fontWeight: 'bold',
+    cornerColor: '#6c63ff',
+    cornerStyle: 'circle',
+    borderColor: '#6c63ff',
+    transparentCorners: false
+  });
+  canvas.add(text);
+  canvas.setActiveObject(text);
+  canvas.renderAll();
+  showToast('Texto agregado ✅');
+  updateLayers();
+}
+
+// ============================================
+//  ACTIONS
+// ============================================
+function removeSelected() {
+  const obj = canvas.getActiveObject();
+  if (!obj) { showToast('Seleccioná un elemento primero'); return; }
+  canvas.remove(obj);
+  canvas.renderAll();
+  updateLayers();
+  showToast('Elemento eliminado');
+}
+
+function bringForward() {
+  const obj = canvas.getActiveObject();
+  if (obj) { canvas.bringForward(obj); canvas.renderAll(); }
+}
+
+function sendBackward() {
+  const obj = canvas.getActiveObject();
+  if (obj) { canvas.sendBackwards(obj); canvas.renderAll(); }
+}
+
+function clearCanvas() {
+  if (!confirm('¿Limpiar todo el diseño?')) return;
+  buildSock();
+  updateLayers();
+  showToast('Canvas limpiado');
+}
+
+// ============================================
+//  EXPORT
+// ============================================
+function downloadDesign() {
+  canvas.discardActiveObject();
+  canvas.renderAll();
+  const link = document.createElement('a');
+  link.href = canvas.toDataURL({ format: 'png', quality: 1, multiplier: 2 });
+  link.download = 'media-personalizada.png';
+  link.click();
+  showToast('¡Diseño exportado! 🎉');
+}
+
+function downloadSVG() {
+  const svgData = canvas.toSVG();
+  const blob = new Blob([svgData], { type: 'image/svg+xml' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'media-personalizada.svg';
+  link.click();
+  showToast('SVG exportado 📐');
+}
+
+// ============================================
+//  LAYERS PANEL
+// ============================================
+function updateLayers() {
+  const list = document.getElementById('layerList');
+  const objects = canvas.getObjects();
+  const fixedLabels = ['Cuerpo','Talón','Puntera','Banda'];
+  const userItems = objects.slice(fixedLabels.length);
+
+  const fixedHTML = fixedLabels.map((l, i) => {
+    const icons = ['🟣','🔴','🟡','🔵'];
+    return `<li class="layer-item"><span>${icons[i]} ${l}</span></li>`;
+  }).join('');
+
+  const dynamicHTML = userItems.map((obj, i) => {
+    const icon = obj.type === 'text' ? '✏️' : '🖼️';
+    const label = obj.type === 'text' ? (obj.text || 'Texto').slice(0, 12) : 'Imagen';
+    return `<li class="layer-item">
+      <span>${icon} ${label}</span>
+      <div class="layer-actions">
+        <button class="layer-btn" onclick="deleteLayerItem(${i + fixedLabels.length})">✕</button>
+      </div>
+    </li>`;
+  }).join('');
+
+  list.innerHTML = fixedHTML + dynamicHTML;
+}
+
+function deleteLayerItem(index) {
+  const objects = canvas.getObjects();
+  if (objects[index]) {
+    canvas.remove(objects[index]);
+    canvas.renderAll();
+    updateLayers();
+  }
+}
+
+canvas.on('object:added', updateLayers);
+canvas.on('object:removed', updateLayers);
+
+// ============================================
+//  TOAST
+// ============================================
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============================================
+//  KEYBOARD SHORTCUTS
+// ============================================
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && !e.target.matches('input')) {
+    removeSelected();
+  }
+});
+</script>
+</body>
+</html>
